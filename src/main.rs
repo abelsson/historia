@@ -1,3 +1,95 @@
+mod db;
+mod search;
+mod shell;
+
+use std::path::Path;
+use std::process;
+
+use clap::{Parser, Subcommand};
+
+#[derive(Parser)]
+#[command(name = "historia", about = "Shell history manager with fuzzy search")]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// Record a command (called by shell hook)
+    Add {
+        /// The command that was executed
+        #[arg(long)]
+        command: String,
+
+        /// Working directory
+        #[arg(long)]
+        dir: String,
+
+        /// Exit code of the command
+        #[arg(long)]
+        exit_code: Option<i32>,
+
+        /// Git repository root (auto-detected if not provided)
+        #[arg(long)]
+        git_repo: Option<String>,
+    },
+
+    /// Interactive fuzzy search
+    Search,
+
+    /// Output shell integration script
+    Init {
+        /// Shell type (zsh or bash)
+        shell: String,
+    },
+}
+
 fn main() {
-    println!("Hello, world!");
+    let cli = Cli::parse();
+
+    match cli.command {
+        Commands::Add {
+            command,
+            dir,
+            exit_code,
+            git_repo,
+        } => {
+            let git_repo = git_repo.or_else(|| detect_git_repo(&dir));
+
+            let db = match db::HistoryDb::open() {
+                Ok(db) => db,
+                Err(e) => {
+                    eprintln!("historia: database error: {e}");
+                    process::exit(1);
+                }
+            };
+
+            if let Err(e) = db.add_command(&command, &dir, git_repo.as_deref(), exit_code) {
+                eprintln!("historia: failed to add command: {e}");
+                process::exit(1);
+            }
+        }
+
+        Commands::Search => {
+            if let Err(e) = search::run_search() {
+                eprintln!("historia: search error: {e}");
+                process::exit(1);
+            }
+        }
+
+        Commands::Init { shell } => {
+            print!("{}", shell::init_script(&shell));
+        }
+    }
+}
+
+fn detect_git_repo(dir: &str) -> Option<String> {
+    let mut path = Path::new(dir);
+    loop {
+        if path.join(".git").exists() {
+            return Some(path.to_string_lossy().into_owned());
+        }
+        path = path.parent()?;
+    }
 }
