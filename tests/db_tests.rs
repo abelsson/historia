@@ -110,10 +110,9 @@ fn git_repo_none_vs_some_are_separate() {
 fn results_ordered_by_timestamp_desc() {
     let (_dir, db) = temp_db();
 
-    // Insert commands, then re-add "first" so it gets the latest timestamp
-    db.add_command("old_cmd", "/tmp", None, Some(0)).unwrap();
-    std::thread::sleep(std::time::Duration::from_secs(1));
-    db.add_command("new_cmd", "/tmp", None, Some(0)).unwrap();
+    // Use import_command with explicit timestamps to avoid wall-clock dependency
+    db.import_command("old_cmd", "/tmp", 1000).unwrap();
+    db.import_command("new_cmd", "/tmp", 2000).unwrap();
 
     let commands = db.get_all_commands().unwrap();
     assert_eq!(commands.len(), 2);
