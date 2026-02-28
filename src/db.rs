@@ -73,13 +73,35 @@ impl HistoryDb {
             .as_secs() as i64;
 
         let hostname = gethostname().unwrap_or_default();
+        self.insert_command(command, directory, git_repo, exit_code, timestamp, &hostname)
+    }
+
+    pub fn import_command(
+        &self,
+        command: &str,
+        directory: &str,
+        timestamp: i64,
+    ) -> rusqlite::Result<()> {
+        let hostname = gethostname().unwrap_or_default();
+        self.insert_command(command, directory, None, None, timestamp, &hostname)
+    }
+
+    fn insert_command(
+        &self,
+        command: &str,
+        directory: &str,
+        git_repo: Option<&str>,
+        exit_code: Option<i32>,
+        timestamp: i64,
+        hostname: &str,
+    ) -> rusqlite::Result<()> {
         let git_repo = git_repo.unwrap_or("");
 
         self.conn.execute(
             "INSERT INTO commands (command, directory, git_repo, timestamp, exit_code, hostname, count)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1)
              ON CONFLICT(command, directory, git_repo, hostname)
-             DO UPDATE SET count = count + 1, timestamp = ?4, exit_code = ?5",
+             DO UPDATE SET count = count + 1, timestamp = MAX(timestamp, ?4), exit_code = ?5",
             params![command, directory, git_repo, timestamp, exit_code, hostname],
         )?;
         Ok(())

@@ -1,9 +1,10 @@
 mod search;
 
+use std::path::PathBuf;
 use std::process;
 
 use clap::{Parser, Subcommand};
-use historia::{db, shell, detect_git_repo};
+use historia::{db, import, shell, detect_git_repo};
 
 #[derive(Parser)]
 #[command(name = "historia", about = "Shell history manager with fuzzy search")]
@@ -36,6 +37,13 @@ enum Commands {
     /// Interactive fuzzy search
     Search,
 
+    /// Import history from zsh history file
+    Import {
+        /// Path to zsh history file (defaults to ~/.zsh_history)
+        #[arg(long)]
+        file: Option<PathBuf>,
+    },
+
     /// Output shell integration script
     Init {
         /// Shell type (zsh or bash)
@@ -54,7 +62,6 @@ fn main() {
             git_repo,
         } => {
             let git_repo = git_repo.or_else(|| detect_git_repo(&dir));
-
             let db = match db::HistoryDb::open() {
                 Ok(db) => db,
                 Err(e) => {
@@ -73,6 +80,39 @@ fn main() {
             if let Err(e) = search::run_search() {
                 eprintln!("historia: search error: {e}");
                 process::exit(1);
+            }
+        }
+
+        Commands::Import { file } => {
+            let path = file.unwrap_or_else(|| {
+                let home = std::env::var("HOME").unwrap_or_default();
+                PathBuf::from(home).join(".zsh_history")
+            });
+
+            let db = match db::HistoryDb::open() {
+                Ok(db) => db,
+                Err(e) => {
+                    eprintln!("historia: database error: {e}");
+                    process::exit(1);
+                }
+            };
+
+            match import::import_zsh_history(&db, &path) {
+                Ok(stats) => {
+                    eprintln!(
+                        "Imported {} commands ({} new, {} duplicates merged)",
+                        stats.total,
+                        stats.imported,
+                        stats.total - stats.imported - stats.errors,
+                    );
+                    if stats.errors > 0 {
+                        eprintln!("{} entries skipped due to errors", stats.errors);
+                    }
+                }
+                Err(e) => {
+                    eprintln!("historia: import failed: {e}");
+                    process::exit(1);
+                }
             }
         }
 
