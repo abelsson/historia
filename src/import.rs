@@ -5,13 +5,19 @@ use std::path::Path;
 use crate::db::HistoryDb;
 
 pub fn import_zsh_history(db: &HistoryDb, path: &Path) -> io::Result<ImportStats> {
-    let content = fs::read_to_string(path)
+    let bytes = fs::read(path)
         .map_err(|e| io::Error::new(e.kind(), format!("{}: {e}", path.display())))?;
+    let content = String::from_utf8_lossy(&bytes);
 
     let home = std::env::var("HOME").unwrap_or_default();
     let mut stats = ImportStats::default();
 
     for line in content.lines() {
+        // Skip lines that contained invalid UTF-8 (replaced with U+FFFD)
+        if line.contains('\u{FFFD}') {
+            stats.skipped_utf8 += 1;
+            continue;
+        }
         let (timestamp, command) = parse_zsh_line(line);
 
         let command = command.trim();
@@ -63,6 +69,7 @@ pub struct ImportStats {
     pub total: usize,
     pub imported: usize,
     pub errors: usize,
+    pub skipped_utf8: usize,
 }
 
 #[cfg(test)]

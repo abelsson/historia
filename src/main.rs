@@ -105,6 +105,9 @@ fn main() {
                         stats.imported,
                         stats.total - stats.imported - stats.errors,
                     );
+                    if stats.skipped_utf8 > 0 {
+                        eprintln!("{} lines skipped (invalid UTF-8)", stats.skipped_utf8);
+                    }
                     if stats.errors > 0 {
                         eprintln!("{} entries skipped due to errors", stats.errors);
                     }
