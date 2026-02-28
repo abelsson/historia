@@ -8,3 +8,6 @@ rusqlite = { version = "0.38", features = ["bundled"] }
 nucleo-picker = "0.11"
 clap = { version = "4", features = ["derive"] }
 directories = "6"
+
+[dev-dependencies]
+tempfile = "3"

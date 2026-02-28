@@ -1,11 +1,9 @@
-mod db;
 mod search;
-mod shell;
 
-use std::path::Path;
 use std::process;
 
 use clap::{Parser, Subcommand};
+use historia::{db, shell, detect_git_repo};
 
 #[derive(Parser)]
 #[command(name = "historia", about = "Shell history manager with fuzzy search")]
@@ -84,12 +82,3 @@ fn main() {
     }
 }
 
-fn detect_git_repo(dir: &str) -> Option<String> {
-    let mut path = Path::new(dir);
-    loop {
-        if path.join(".git").exists() {
-            return Some(path.to_string_lossy().into_owned());
-        }
-        path = path.parent()?;
-    }
-}

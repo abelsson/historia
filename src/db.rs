@@ -23,7 +23,11 @@ impl HistoryDb {
         if let Some(parent) = db_path.parent() {
             std::fs::create_dir_all(parent).ok();
         }
-        let conn = Connection::open(&db_path)?;
+        Self::open_at(&db_path)
+    }
+
+    pub fn open_at(path: &PathBuf) -> rusqlite::Result<Self> {
+        let conn = Connection::open(path)?;
         let db = Self { conn };
         db.migrate()?;
         Ok(db)
