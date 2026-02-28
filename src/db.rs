@@ -43,13 +43,16 @@ impl HistoryDb {
                 id INTEGER PRIMARY KEY,
                 command TEXT NOT NULL,
                 directory TEXT NOT NULL,
-                git_repo TEXT,
+                git_repo TEXT NOT NULL DEFAULT '',
                 timestamp INTEGER NOT NULL,
                 exit_code INTEGER,
-                hostname TEXT
+                hostname TEXT NOT NULL DEFAULT '',
+                count INTEGER NOT NULL DEFAULT 1
             );
             CREATE INDEX IF NOT EXISTS idx_timestamp ON commands(timestamp DESC);
-            CREATE INDEX IF NOT EXISTS idx_command ON commands(command);",
+            CREATE INDEX IF NOT EXISTS idx_command ON commands(command);
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_dedup
+                ON commands(command, directory, git_repo, hostname);",
         )
     }
 
@@ -65,11 +68,14 @@ impl HistoryDb {
             .unwrap()
             .as_secs() as i64;
 
-        let hostname = gethostname();
+        let hostname = gethostname().unwrap_or_default();
+        let git_repo = git_repo.unwrap_or("");
 
         self.conn.execute(
-            "INSERT INTO commands (command, directory, git_repo, timestamp, exit_code, hostname)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            "INSERT INTO commands (command, directory, git_repo, timestamp, exit_code, hostname, count)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1)
+             ON CONFLICT(command, directory, git_repo, hostname)
+             DO UPDATE SET count = count + 1, timestamp = ?4, exit_code = ?5",
             params![command, directory, git_repo, timestamp, exit_code, hostname],
         )?;
         Ok(())
@@ -82,13 +88,15 @@ impl HistoryDb {
         )?;
 
         let rows = stmt.query_map([], |row| {
+            let git_repo: String = row.get(2)?;
+            let hostname: String = row.get(5)?;
             Ok(CommandRecord {
                 command: row.get(0)?,
                 directory: row.get(1)?,
-                git_repo: row.get(2)?,
+                git_repo: if git_repo.is_empty() { None } else { Some(git_repo) },
                 timestamp: row.get(3)?,
                 exit_code: row.get(4)?,
-                hostname: row.get(5)?,
+                hostname: if hostname.is_empty() { None } else { Some(hostname) },
             })
         })?;
 
