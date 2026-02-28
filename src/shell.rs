@@ -28,7 +28,7 @@ __historia_precmd() {{
         git_repo="$(git rev-parse --show-toplevel)"
     fi
 
-    {bin} add --command "$last_cmd" --dir "$PWD" --exit-code "$exit_code" ${{git_repo:+--git-repo "$git_repo"}} &>/dev/null &!
+    {bin} add --command "$last_cmd" --dir "$PWD" --exit-code "$exit_code" ${{git_repo:+--git-repo}} ${{git_repo:+"$git_repo"}} &>/dev/null &!
 }}
 
 __historia_search() {{
@@ -70,7 +70,7 @@ __historia_prompt_command() {{
             git_repo="$(git rev-parse --show-toplevel)"
         fi
 
-        {bin} add --command "$last_cmd" --dir "$PWD" --exit-code "$exit_code" ${{git_repo:+--git-repo "$git_repo"}} &>/dev/null &
+        {bin} add --command "$last_cmd" --dir "$PWD" --exit-code "$exit_code" ${{git_repo:+--git-repo}} ${{git_repo:+"$git_repo"}} &>/dev/null &
     fi
 }}
 
