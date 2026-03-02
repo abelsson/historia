@@ -1,5 +1,7 @@
 pub mod db;
+pub mod dedup;
 pub mod import;
+pub mod scoring;
 pub mod shell;
 
 use std::path::Path;

@@ -35,7 +35,15 @@ enum Commands {
     },
 
     /// Interactive fuzzy search
-    Search,
+    Search {
+        /// Current working directory (for relevance ranking)
+        #[arg(long)]
+        dir: Option<String>,
+
+        /// Current git repository root (for relevance ranking)
+        #[arg(long)]
+        git_repo: Option<String>,
+    },
 
     /// Import history from zsh history file
     Import {
@@ -76,8 +84,8 @@ fn main() {
             }
         }
 
-        Commands::Search => {
-            if let Err(e) = search::run_search() {
+        Commands::Search { dir, git_repo } => {
+            if let Err(e) = search::run_search(dir, git_repo) {
                 eprintln!("historia: search error: {e}");
                 process::exit(1);
             }

@@ -32,8 +32,12 @@ __historia_precmd() {{
 }}
 
 __historia_search() {{
+    local git_repo=""
+    if git rev-parse --show-toplevel &>/dev/null; then
+        git_repo="$(git rev-parse --show-toplevel)"
+    fi
     local selected
-    selected="$({bin} search </dev/tty)"
+    selected="$({bin} search --dir "$PWD" ${{git_repo:+--git-repo}} ${{git_repo:+"$git_repo"}} </dev/tty)"
     if [ -n "$selected" ]; then
         LBUFFER="$selected"
         RBUFFER=""
@@ -75,8 +79,12 @@ __historia_prompt_command() {{
 }}
 
 __historia_search() {{
+    local git_repo=""
+    if git rev-parse --show-toplevel &>/dev/null; then
+        git_repo="$(git rev-parse --show-toplevel)"
+    fi
     local selected
-    selected="$({bin} search </dev/tty)"
+    selected="$({bin} search --dir "$PWD" ${{git_repo:+--git-repo}} ${{git_repo:+"$git_repo"}} </dev/tty)"
     if [ -n "$selected" ]; then
         READLINE_LINE="$selected"
         READLINE_POINT=${{#selected}}

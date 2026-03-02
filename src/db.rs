@@ -15,6 +15,7 @@ pub struct CommandRecord {
     pub timestamp: i64,
     pub exit_code: Option<i32>,
     pub hostname: Option<String>,
+    pub count: i64,
 }
 
 impl HistoryDb {
@@ -109,7 +110,7 @@ impl HistoryDb {
 
     pub fn get_all_commands(&self) -> rusqlite::Result<Vec<CommandRecord>> {
         let mut stmt = self.conn.prepare(
-            "SELECT command, directory, git_repo, timestamp, exit_code, hostname
+            "SELECT command, directory, git_repo, timestamp, exit_code, hostname, count
              FROM commands ORDER BY timestamp DESC",
         )?;
 
@@ -123,6 +124,7 @@ impl HistoryDb {
                 timestamp: row.get(3)?,
                 exit_code: row.get(4)?,
                 hostname: if hostname.is_empty() { None } else { Some(hostname) },
+                count: row.get(6)?,
             })
         })?;
 
