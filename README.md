@@ -13,7 +13,37 @@ A shell history manager that replaces Ctrl-R with context-aware fuzzy search. Co
 
 ## Install
 
-### With Nix
+### With Nix (from GitHub)
+
+In your NixOS configuration or home-manager:
+
+```nix
+let
+  historia = pkgs.rustPlatform.buildRustPackage {
+    pname = "historia";
+    version = "0.1.0";
+
+    src = pkgs.fetchFromGitHub {
+      owner = "abelsson";
+      repo = "historia";
+      rev = "main"; # or a specific commit/tag
+      hash = ""; # nix will tell you the correct hash on first build
+    };
+
+    cargoHash = "sha256-RMSRrAfqpXqKu0y+r2EeLnBlJDvK3qAlZNEE1NdKStk=";
+
+    nativeBuildInputs = [ pkgs.pkg-config ];
+
+    meta.mainProgram = "historia";
+  };
+in
+{
+  environment.systemPackages = [ historia ];  # NixOS
+  # home.packages = [ historia ];             # home-manager
+}
+```
+
+### With Nix (local)
 
 ```sh
 nix-build historia.nix
