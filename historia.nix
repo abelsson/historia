@@ -6,7 +6,7 @@ pkgs.rustPlatform.buildRustPackage {
 
   src = pkgs.lib.cleanSource ./.;
 
-  cargoHash = "sha256-RMSRrAfqpXqKu0y+r2EeLnBlJDvK3qAlZNEE1NdKStk=";
+  cargoHash = "sha256-7oQ4elBNFprrTyGYc9kJyknRr53TkiFoi9tpWk9VJq0=";
 
   nativeBuildInputs = with pkgs; [
     pkg-config

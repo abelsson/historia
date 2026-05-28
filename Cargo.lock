@@ -525,8 +525,6 @@ dependencies = [
 [[package]]
 name = "nucleo-picker"
 version = "0.11.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c280559561e7d56bb9d4df36a80abf8d87a10a7a8d68310f8d8bb542ba5c0b1f"
 dependencies = [
  "crossterm",
  "memchr",

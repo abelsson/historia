@@ -11,3 +11,6 @@ directories = "6"
 
 [dev-dependencies]
 tempfile = "3"
+
+[patch.crates-io]
+nucleo-picker = { path = "vendor/nucleo-picker" }
